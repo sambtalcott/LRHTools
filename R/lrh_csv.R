@@ -41,7 +41,8 @@ lrh_csv <- function(x, file, na = "", row.names = FALSE, sep = ",",
 #' @param x a dataframe or list of dataframes. Lazy tibbles are accepted and will
 #' be fetched using `collect()`
 #' @param widths column widths: either `"auto"` (default) or a numeric vector,
-#' recycled across columns.
+#' recycled across columns, applied to every sheet. Or a list with one such
+#' element per sheet, e.g. `list(c(10, 15, 20), "auto")`.
 #' @param table_style Excel table style (default: gray/striped)
 #' @param wrap Should columns be word-wrapped? (default: TRUE)
 #' @param file path to write to (defaults to tempfile)
@@ -68,18 +69,33 @@ lrh_excel <- function(x, widths = "auto", table_style = "TableStyleMedium1",
   # openxlsx2::calc_col_width() with "missing value where TRUE/FALSE needed"
   # (as.numeric() of a non-numeric string is NA, and there is no NA guard there).
   # Fail here, naming the argument, instead.
-  if (!identical(widths, "auto") && !is.numeric(widths)) {
-    cli::cli_abort(c(
-      "{.arg widths} must be {.val auto} or numeric, not {.obj_type_friendly {widths}}.",
-      i = if (is.character(widths) && length(widths) == 1 &&
-              grepl("\\.(xlsx|csv)$", widths)) {
-        "Did you mean {.code file = \"{widths}\"}?"
-      }
-    ))
+  check_widths <- function(w) {
+    if (!identical(w, "auto") && !is.numeric(w)) {
+      cli::cli_abort(c(
+        "{.arg widths} must be {.val auto} or numeric, not {.obj_type_friendly {w}}.",
+        i = if (is.character(w) && length(w) == 1 &&
+                grepl("\\.(xlsx|csv)$", w)) {
+          "Did you mean {.code file = \"{w}\"}?"
+        }
+      ), call = rlang::caller_env(2))
+    }
   }
 
   # Get x to be a list of dataframes (if only a single dataframe was provided)
   if (!inherits(x, "list")) x <- list(x)
+
+  # A list of widths applies one element per sheet, in order; anything else
+  # applies to every sheet.
+  if (is.list(widths)) {
+    if (length(widths) != length(x)) {
+      cli::cli_abort(
+        "A list of {.arg widths} needs one element per sheet ({length(x)}), not {length(widths)}."
+      )
+    }
+  } else {
+    widths <- rep(list(widths), length(x))
+  }
+  purrr::walk(widths, check_widths)
 
 
   # Make valid sheet names (max 31 chars, no invalid characters)
@@ -94,7 +110,9 @@ lrh_excel <- function(x, widths = "auto", table_style = "TableStyleMedium1",
 
   wb <- openxlsx2::wb_workbook()
 
-  purrr::iwalk(x, \(df, nm) {
+  sheet_names <- if (is.null(names(x))) seq_along(x) else names(x)
+
+  purrr::pwalk(list(x, sheet_names, widths), \(df, nm, widths) {
     wb$add_worksheet(nm)$
       add_data_table(x = df, table_style = table_style, na.strings = na)$
       set_col_widths(cols = 1:ncol(df), widths = widths)

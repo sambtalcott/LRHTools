@@ -21,7 +21,8 @@ lrh_excel(
 be fetched using \code{collect()}}
 
 \item{widths}{column widths: either \code{"auto"} (default) or a numeric vector,
-recycled across columns.}
+recycled across columns, applied to every sheet. Or a list with one such
+element per sheet, e.g. \code{list(c(10, 15, 20), "auto")}.}
 
 \item{table_style}{Excel table style (default: gray/striped)}
 
