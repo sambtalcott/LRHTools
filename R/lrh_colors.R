@@ -6,6 +6,7 @@
 #' show a named vector of all available LRH brand colors and values. Use
 #' `show_lrh_colors()` to quickly visualize selected colors in the plot window.
 #'
+#' @param alpha Effective alpha to apply to the colors (see `effective_alpha()`)
 #' @param ... Supply quoted LRH color names to return. If no colors are specified, returns all available colors.
 #' @param pattern Optional regular expression. If provided, will return only brand colors that match the regular expression
 #' @param labels Logical. Label colors with names and hex values?
@@ -44,7 +45,7 @@
 #' # You can see all colors (and names) by running it with no arguments
 #' show_lrh_colors()
 
-lrh_colors <- function(...) {
+lrh_colors <- function(..., alpha = 1) {
 
   lrh_color_list <- c(
 
@@ -101,7 +102,7 @@ lrh_colors <- function(...) {
   }
 
   # Return supplied colors, with names if provided (for use in scale_*_manual)
-  colors <- lrh_color_list[supplied_colors]
+  colors <- lrh_color_list[supplied_colors] |> effective_alpha(alpha)
   names(colors) <- supplied_names
   colors
 }
@@ -116,10 +117,25 @@ is_color <- function(x) {
   return(!"try-error" %in% class(res))
 }
 
+#' Returns a flat color as if an alpha had been applied
+#'
+#' @param color The color vector to apply the alpha too
+#' @param alpha The alpha level
+#'
+#' @returns a color
+#' @export
+effective_alpha <- function(color, alpha) {
+  rgb_vals <- grDevices::col2rgb(color) / 255
+  blended <- rgb_vals * alpha + 1 * (1 - alpha)
+  result <- grDevices::rgb(blended[1, ], blended[2, ], blended[3, ])
+  names(result) <- names(color)
+  result
+}
+
 #' @export
 #' @rdname lrh_colors
 show_lrh_colors <- function(..., pattern = NULL, labels = TRUE, borders = NULL,
-                            cex_label = 1, ncol = NULL) {
+                            cex_label = 1, ncol = NULL, alpha = 1) {
 
 
   # Validate parameters
@@ -139,7 +155,7 @@ show_lrh_colors <- function(..., pattern = NULL, labels = TRUE, borders = NULL,
   }
 
   # Code adapted from scales::show_col but with text labels in addition to hex codes
-  colours <- lrh_colors(...)
+  colours <- lrh_colors(..., alpha = alpha)
 
   # If the full list was pulled
   if(is.null(c(...))) {

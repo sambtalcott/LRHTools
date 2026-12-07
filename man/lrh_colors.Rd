@@ -5,7 +5,7 @@
 \alias{show_lrh_colors}
 \title{LRH Brand Colors}
 \usage{
-lrh_colors(...)
+lrh_colors(..., alpha = 1)
 
 show_lrh_colors(
   ...,
@@ -13,11 +13,14 @@ show_lrh_colors(
   labels = TRUE,
   borders = NULL,
   cex_label = 1,
-  ncol = NULL
+  ncol = NULL,
+  alpha = 1
 )
 }
 \arguments{
 \item{...}{Supply quoted LRH color names to return. If no colors are specified, returns all available colors.}
+
+\item{alpha}{Effective alpha to apply to the colors (see \code{effective_alpha()})}
 
 \item{pattern}{Optional regular expression. If provided, will return only brand colors that match the regular expression}
 
